@@ -20,34 +20,44 @@
 package com.intellij.lang.properties.structureView;
 
 import com.intellij.lang.properties.PropertiesLanguage;
+import com.intellij.lang.properties.editor.ChangeGroupSeparatorActionGroup;
 import com.intellij.lang.properties.psi.impl.PropertiesFileImpl;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.fileEditor.FileEditor;
-import consulo.fileEditor.structureView.StructureView;
+import consulo.codeEditor.Editor;
 import consulo.fileEditor.structureView.StructureViewBuilder;
+import consulo.fileEditor.structureView.StructureViewFactory;
+import consulo.fileEditor.structureView.StructureViewModel;
+import consulo.fileEditor.structureView.TreeBasedStructureViewBuilder;
 import consulo.language.Language;
 import consulo.language.editor.structureView.PsiStructureViewFactory;
+import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
-import consulo.project.Project;
-
+import consulo.virtualFileSystem.VirtualFile;
+import org.jspecify.annotations.Nullable;
 
 @ExtensionImpl
-public class PropertiesStructureViewBuilderFactory implements PsiStructureViewFactory
-{
-	public StructureViewBuilder getStructureViewBuilder(final PsiFile psiFile)
-	{
-		return new StructureViewBuilder()
-		{
-			public StructureView createStructureView(FileEditor fileEditor, Project project)
-			{
-				return new PropertiesFileStructureViewComponent(project, (PropertiesFileImpl) psiFile, fileEditor);
-			}
-		};
-	}
+public class PropertiesStructureViewBuilderFactory implements PsiStructureViewFactory {
+    @Override
+    public StructureViewBuilder getStructureViewBuilder(PsiFile psiFile) {
+        return new TreeBasedStructureViewBuilder() {
+            @Override
+            public StructureViewModel createStructureViewModel(@Nullable Editor editor) {
+                return new PropertiesFileStructureViewModel((PropertiesFileImpl) psiFile);
+            }
 
-	@Override
-	public Language getLanguage()
-	{
-		return PropertiesLanguage.INSTANCE;
-	}
+            @Override
+            protected void customizeStructureView(StructureViewFactory.Builder builder, StructureViewModel model) {
+                ChangeGroupSeparatorActionGroup.addTo(builder, (PropertiesFileStructureViewModel) model);
+                builder.addDataProvider(sink -> {
+                    sink.set(VirtualFile.KEY, psiFile.getVirtualFile());
+                    sink.set(PsiElement.KEY, psiFile);
+                });
+            }
+        };
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PropertiesLanguage.INSTANCE;
+    }
 }

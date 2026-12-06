@@ -22,7 +22,7 @@ import consulo.application.AllIcons;
 import consulo.fileEditor.structureView.tree.Group;
 import consulo.fileEditor.structureView.tree.TreeElement;
 import consulo.logging.Logger;
-import consulo.ui.ex.awt.tree.TreeNode;
+import consulo.ui.ex.tree.TreeNode;
 import consulo.util.lang.Comparing;
 import consulo.util.lang.StringUtil;
 

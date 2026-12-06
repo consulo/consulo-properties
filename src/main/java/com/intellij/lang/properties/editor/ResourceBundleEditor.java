@@ -40,8 +40,9 @@ import consulo.fileEditor.*;
 import consulo.fileEditor.event.FileEditorManagerAdapter;
 import consulo.fileEditor.event.FileEditorManagerEvent;
 import consulo.fileEditor.event.FileEditorManagerListener;
+import consulo.fileEditor.structureView.StructureView;
+import consulo.fileEditor.structureView.StructureViewFactory;
 import consulo.fileEditor.structureView.tree.TreeElement;
-import consulo.ide.impl.idea.ide.structureView.newStructureView.StructureViewComponent;
 import consulo.language.editor.highlight.LexerEditorHighlighter;
 import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiFile;
@@ -52,7 +53,6 @@ import consulo.language.util.IncorrectOperationException;
 import consulo.logging.Logger;
 import consulo.project.Project;
 import consulo.project.ui.view.SelectInContext;
-import consulo.project.ui.view.tree.AbstractTreeNode;
 import consulo.ui.Component;
 import consulo.ui.annotation.RequiredUIAccess;
 import consulo.ui.ex.JBColor;
@@ -60,11 +60,9 @@ import consulo.ui.ex.awt.IdeBorderFactory;
 import consulo.ui.ex.awt.JBScrollPane;
 import consulo.ui.ex.awt.JBSplitter;
 import consulo.ui.ex.awt.UIUtil;
-import consulo.ui.ex.awt.tree.AbstractTreeUi;
 import consulo.ui.ex.awt.util.Alarm;
 import consulo.ui.ex.awtUnsafe.TargetAWT;
 import consulo.undoRedo.CommandProcessor;
-import consulo.util.collection.Stack;
 import consulo.util.dataholder.Key;
 import consulo.util.dataholder.UserDataHolderBase;
 import consulo.util.lang.Comparing;
@@ -81,10 +79,6 @@ import org.jspecify.annotations.Nullable;
 
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
-import javax.swing.event.TreeSelectionEvent;
-import javax.swing.event.TreeSelectionListener;
-import javax.swing.tree.DefaultMutableTreeNode;
-import javax.swing.tree.TreePath;
 import java.awt.*;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
@@ -97,7 +91,7 @@ public class ResourceBundleEditor extends UserDataHolderBase implements FileEdit
     private static final String VALUES = "values";
     private static final String NO_PROPERTY_SELECTED = "noPropertySelected";
 
-    private final StructureViewComponent myStructureViewComponent;
+    private final StructureView myStructureView;
     private final Map<PropertiesFile, Editor> myEditors;
     private final ResourceBundle myResourceBundle;
     private final Map<PropertiesFile, JPanel> myTitledPanels;
@@ -109,7 +103,6 @@ public class ResourceBundleEditor extends UserDataHolderBase implements FileEdit
     // we cannot store it back to properties file right now, so just append the backslash to the editor and wait for the subsequent chars
     private final Set<PropertiesFile> myBackSlashPressed = new HashSet<PropertiesFile>();
     private final Alarm myUpdateEditorAlarm = new Alarm();
-    private final Alarm mySelectionChangeAlarm = new Alarm(Alarm.ThreadToUse.SWING_THREAD);
 
     private JPanel myValuesPanel;
     private JPanel myStructureViewPanel;
@@ -132,16 +125,16 @@ public class ResourceBundleEditor extends UserDataHolderBase implements FileEdit
         panel.add(splitter, BorderLayout.CENTER);
 
         myResourceBundle = resourceBundle;
-        myStructureViewComponent = new ResourceBundleStructureViewComponent(project, myResourceBundle, this);
+        myStructureView = createStructureView();
         myStructureViewPanel.setLayout(new BorderLayout());
-        myStructureViewPanel.add(myStructureViewComponent, BorderLayout.CENTER);
+        myStructureViewPanel.add(TargetAWT.to(myStructureView.getUIComponent()), BorderLayout.CENTER);
 
-        myStructureViewComponent.getTree().getSelectionModel().addTreeSelectionListener(new TreeSelectionListener() {
+        myStructureView.addSelectionListener(new Runnable() {
             private String selectedPropertyName;
             private PropertiesFile selectedPropertiesFile;
 
             @Override
-            public void valueChanged(TreeSelectionEvent e) {
+            public void run() {
                 // filter out temp unselect/select events
                 if (getSelectedPropertyName() == null) {
                     return;
@@ -159,7 +152,7 @@ public class ResourceBundleEditor extends UserDataHolderBase implements FileEdit
         myTitledPanels = new HashMap<PropertiesFile, JPanel>();
         recreateEditorsPanel();
 
-        TreeElement[] children = myStructureViewComponent.getTreeModel().getRoot().getChildren();
+        TreeElement[] children = myStructureView.getTreeModel().getRoot().getChildren();
         if (children.length != 0) {
             TreeElement child = children[0];
             String propName = ((ResourceBundlePropertyStructureViewElement) child).getValue();
@@ -204,49 +197,7 @@ public class ResourceBundleEditor extends UserDataHolderBase implements FileEdit
         if (propertyName == null) {
             return;
         }
-        setStructureViewSelection(propertyName);
-    }
-
-    private void setStructureViewSelection(final String propertyName) {
-        JTree tree = myStructureViewComponent.getTree();
-        if (tree == null) {
-            return;
-        }
-
-        Object root = tree.getModel().getRoot();
-        if (AbstractTreeUi.isLoadingChildrenFor(root)) {
-            mySelectionChangeAlarm.cancelAllRequests();
-            mySelectionChangeAlarm.addRequest(new Runnable() {
-                @Override
-                public void run() {
-                    mySelectionChangeAlarm.cancelAllRequests();
-                    setStructureViewSelection(propertyName);
-                }
-            }, 500);
-            return;
-        }
-
-        Stack<DefaultMutableTreeNode> toCheck = new Stack<>();
-        toCheck.push((DefaultMutableTreeNode) root);
-        DefaultMutableTreeNode nodeToSelect = null;
-        while (!toCheck.isEmpty()) {
-            DefaultMutableTreeNode node = toCheck.pop();
-            String value = getNodeValue(node);
-            if (propertyName.equals(value)) {
-                nodeToSelect = node;
-                break;
-            }
-            else {
-                for (int i = 0; i < node.getChildCount(); i++) {
-                    toCheck.push((DefaultMutableTreeNode) node.getChildAt(i));
-                }
-            }
-        }
-        if (nodeToSelect != null) {
-            TreePath path = new TreePath(nodeToSelect.getPath());
-            tree.setSelectionPath(path);
-            tree.scrollPathToVisible(path);
-        }
+        myStructureView.select(propertyName, false);
     }
 
     @Nullable
@@ -276,14 +227,15 @@ public class ResourceBundleEditor extends UserDataHolderBase implements FileEdit
         }
     }
 
-    @Nullable
-    private static String getNodeValue(DefaultMutableTreeNode node) {
-        Object userObject = node.getUserObject();
-        if (!(userObject instanceof AbstractTreeNode)) {
-            return null;
-        }
-        Object value = ((AbstractTreeNode) userObject).getValue();
-        return value instanceof ResourceBundlePropertyStructureViewElement ? ((ResourceBundlePropertyStructureViewElement) value).getValue() : null;
+    @RequiredUIAccess
+    private StructureView createStructureView() {
+        ResourceBundleStructureViewModel model = new ResourceBundleStructureViewModel(myProject, myResourceBundle);
+        StructureViewFactory.Builder builder = StructureViewFactory.getInstance(myProject)
+            .newBuilder(this, model)
+            .showScrollToFromSourceActions(false)
+            .addDataProvider(sink -> sink.lazy(VirtualFile.KEY, () -> new ResourceBundleAsVirtualFile(myResourceBundle)));
+        ChangeGroupSeparatorActionGroup.addTo(builder, model);
+        return builder.build();
     }
 
     private void recreateEditorsPanel() {
@@ -640,15 +592,7 @@ public class ResourceBundleEditor extends UserDataHolderBase implements FileEdit
 
     @Nullable
     private String getSelectedPropertyName() {
-        JTree tree = myStructureViewComponent.getTree();
-        if (tree == null) {
-            return null;
-        }
-        TreePath selected = tree.getSelectionModel().getSelectionPath();
-        if (selected == null) {
-            return null;
-        }
-        return getNodeValue((DefaultMutableTreeNode) selected.getLastPathComponent());
+        return myStructureView.getSelectedValue() instanceof String propertyName ? propertyName : null;
     }
 
     @Nonnull
@@ -743,7 +687,7 @@ public class ResourceBundleEditor extends UserDataHolderBase implements FileEdit
         ResourceBundleEditorState myState = (ResourceBundleEditorState) state;
         String propertyName = myState.myPropertyName;
         if (propertyName != null) {
-            myStructureViewComponent.select(propertyName, true);
+            myStructureView.select(propertyName, true);
             selectionChanged();
         }
     }
@@ -788,7 +732,7 @@ public class ResourceBundleEditor extends UserDataHolderBase implements FileEdit
         VirtualFileManager.getInstance().removeVirtualFileListener(myVfsListener);
 
         myDisposed = true;
-        Disposer.dispose(myStructureViewComponent);
+        Disposer.dispose(myStructureView);
         releaseAllEditors();
     }
 

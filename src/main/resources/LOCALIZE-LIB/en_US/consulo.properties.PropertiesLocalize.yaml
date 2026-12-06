@@ -8,6 +8,8 @@ add.dialog.property.title:
     text: Enter Property Name
 button.add.property.description:
     text: Add property
+change.group.separator.action.name:
+    text: 'Group by: {0}'
 create.property.quickfix.text:
     text: Create Property
 duplicate.property.diff.key.option:
