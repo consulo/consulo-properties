@@ -10,6 +10,7 @@ module com.intellij.properties
 
     requires consulo.ide.api;
     requires consulo.language.impl;
+    requires consulo.language.spellchecker.api;
     requires consulo.language.editor.refactoring.api;
     requires consulo.language.copyright.api;
     requires consulo.file.editor.api;
