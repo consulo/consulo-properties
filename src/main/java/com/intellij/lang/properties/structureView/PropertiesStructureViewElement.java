@@ -15,6 +15,10 @@
  */
 package com.intellij.lang.properties.structureView;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
 import com.intellij.lang.properties.psi.Property;
 import consulo.annotation.access.RequiredReadAction;
 import consulo.fileEditor.structureView.StructureViewTreeElement;
@@ -40,21 +44,14 @@ public class PropertiesStructureViewElement implements StructureViewTreeElement 
     }
 
     @Override
-    @RequiredReadAction
-    public void navigate(boolean requestFocus) {
-        myProperty.navigate(requestFocus);
+    public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+        return myProperty.navigateAsync();
     }
 
     @Override
     @RequiredReadAction
-    public boolean canNavigate() {
-        return myProperty.canNavigate();
-    }
-
-    @Override
-    @RequiredReadAction
-    public boolean canNavigateToSource() {
-        return myProperty.canNavigateToSource();
+    public NavigateOptions calcNavigateOptions() {
+        return myProperty.calcNavigateOptions();
     }
 
     @Override

@@ -1,5 +1,10 @@
 package com.intellij.lang.properties.xml;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
+import consulo.navigation.Navigatable;
 import com.intellij.lang.properties.IProperty;
 import com.intellij.lang.properties.psi.PropertiesFile;
 import consulo.language.pom.PomRenameableTarget;
@@ -80,18 +85,13 @@ public class XmlProperty implements IProperty, PomRenameableTarget, PsiTarget {
   }
 
   @Override
-  public void navigate(boolean requestFocus) {
-
+  public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+    return Navigatable.noNavigation();
   }
 
   @Override
-  public boolean canNavigate() {
-    return true;
-  }
-
-  @Override
-  public boolean canNavigateToSource() {
-    return true;
+  public NavigateOptions calcNavigateOptions() {
+    return NavigateOptions.SOURCE;
   }
 
   @Override

@@ -15,6 +15,12 @@
  */
 package com.intellij.lang.properties.editor;
 
+import org.jspecify.annotations.Nullable;
+import consulo.ui.annotation.RequiredUIAccess;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.application.concurrent.coroutine.ReadLock;
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.fileEditor.FileEditorRequest;
 import com.intellij.lang.properties.PropertiesUtil;
 import com.intellij.lang.properties.ResourceBundle;
 import com.intellij.lang.properties.psi.PropertiesFile;
@@ -38,46 +44,52 @@ import org.jdom.Element;
 
 
 @ExtensionImpl
-public class ResourceBundleEditorProvider implements FileEditorProvider, DumbAware {
+public class ResourceBundleEditorProvider implements FileEditorProvider<ResourceBundleEditorProvider.BundleRequest>, DumbAware {
+    /**
+     * The bundle to show, found in background.
+     */
+    public record BundleRequest(Project project, ResourceBundle resourceBundle) {
+    }
+
     public static final ResourceBundleFileType RESOURCE_BUNDLE_FILE_TYPE = new ResourceBundleFileType();
 
-    private final Application myApplication;
+    @Override
+    @SuppressWarnings("NullAway")
+    public Coroutine<FileEditorRequest<VirtualFile>, @Nullable BundleRequest> acceptAsync() {
+        // the cheap check goes first and needs no lock: a binary file does not wait for a write action
+        return FileEditorProvider.<FileEditorRequest<VirtualFile>>acceptIf(request -> {
+                VirtualFile file = request.file();
+                return file instanceof ResourceBundleAsVirtualFile || !file.getFileType().isBinary() ? request : null;
+            })
+            .then(ReadLock.apply(ResourceBundleEditorProvider::findBundle));
+    }
 
-    @Inject
-    public ResourceBundleEditorProvider(Application application) {
-        myApplication = application;
+    @RequiredReadAction
+    private static @Nullable BundleRequest findBundle(@Nullable FileEditorRequest<VirtualFile> request) {
+        if (request == null) {
+            return null;
+        }
+        Project project = request.project();
+        VirtualFile file = request.file();
+        if (file instanceof ResourceBundleAsVirtualFile bundleFile) {
+            return new BundleRequest(project, bundleFile.getResourceBundle());
+        }
+        if (!file.isValid()) {
+            return null;
+        }
+        PsiFile psiFile = PsiManager.getInstance(project).findFile(file);
+        PropertiesFile propertiesFile = psiFile == null ? null : PropertiesUtil.getPropertiesFile(psiFile);
+        if (propertiesFile == null) {
+            return null;
+        }
+        ResourceBundle resourceBundle = propertiesFile.getResourceBundle();
+        return resourceBundle.getPropertiesFiles(project).size() > 1 ? new BundleRequest(project, resourceBundle) : null;
     }
 
     @Override
-    public boolean accept(final Project project, final VirtualFile file) {
-        if (file instanceof ResourceBundleAsVirtualFile) {
-            return true;
-        }
-        SimpleReference<PropertiesFile> fileRef = SimpleReference.create();
-        myApplication.tryRunReadAction(fileRef, () -> {
-            PsiFile psiFile = PsiManager.getInstance(project).findFile(file);
-            return psiFile == null ? null : PropertiesUtil.getPropertiesFile(psiFile);
-        });
-
-        PropertiesFile propertiesFile = fileRef.get();
-        return propertiesFile != null && propertiesFile.getResourceBundle().getPropertiesFiles(project).size() > 1;
-    }
-
-    @Override
-    public FileEditor createEditor(Project project, final VirtualFile file) {
-        ResourceBundle resourceBundle;
-        if (file instanceof ResourceBundleAsVirtualFile) {
-            resourceBundle = ((ResourceBundleAsVirtualFile) file).getResourceBundle();
-        }
-        else {
-            PsiFile psiFile = PsiManager.getInstance(project).findFile(file);
-            if (psiFile == null) {
-                throw new IllegalArgumentException("psifile cannot be null");
-            }
-            resourceBundle = PropertiesUtil.getPropertiesFile(psiFile).getResourceBundle();
-        }
-
-        return new ResourceBundleEditor(project, resourceBundle);
+    @RequiredUIAccess
+    public FileEditor create(BundleRequest request) {
+        return new ResourceBundleEditor(request.project(), request.resourceBundle());
     }
 
     @Override

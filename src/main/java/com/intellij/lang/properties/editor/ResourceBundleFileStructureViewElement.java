@@ -15,6 +15,11 @@
  */
 package com.intellij.lang.properties.editor;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
+import consulo.navigation.Navigatable;
 import com.intellij.lang.properties.IProperty;
 import com.intellij.lang.properties.ResourceBundle;
 import com.intellij.lang.properties.psi.PropertiesFile;
@@ -91,16 +96,12 @@ public class ResourceBundleFileStructureViewElement implements StructureViewTree
     }
 
     @Override
-    public void navigate(boolean requestFocus) {
+    public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+        return Navigatable.noNavigation();
     }
 
     @Override
-    public boolean canNavigate() {
-        return false;
-    }
-
-    @Override
-    public boolean canNavigateToSource() {
-        return false;
+    public NavigateOptions calcNavigateOptions() {
+        return NavigateOptions.NONE;
     }
 }

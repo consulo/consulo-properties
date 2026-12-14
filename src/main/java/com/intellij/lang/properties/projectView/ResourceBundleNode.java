@@ -19,6 +19,11 @@
  */
 package com.intellij.lang.properties.projectView;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
+import consulo.navigation.Navigatable;
 import com.intellij.lang.properties.PropertiesBundle;
 import com.intellij.lang.properties.PropertiesFileType;
 import com.intellij.lang.properties.PropertiesUtil;
@@ -78,17 +83,15 @@ public class ResourceBundleNode extends ProjectViewNode<ResourceBundle> {
     presentation.setPresentableText(PropertiesBundle.message("project.view.resource.bundle.tree.node.text", getValue().getBaseName()));
   }
 
-  public boolean canNavigateToSource() {
-    return true;
+  @Override
+  public NavigateOptions calcNavigateOptions() {
+    return NavigateOptions.SOURCE;
   }
 
-  public boolean canNavigate() {
-    return true;
-  }
-
-  public void navigate(final boolean requestFocus) {
-    OpenFileDescriptor descriptor = OpenFileDescriptorFactory.getInstance(getProject()).builder(new ResourceBundleAsVirtualFile(getValue())).build();
-    FileEditorManager.getInstance(getProject()).openTextEditor(descriptor, requestFocus);
+  @Override
+  public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+    return Navigatable.navigationTo(request ->
+      OpenFileDescriptorFactory.getInstance(getProject()).builder(new ResourceBundleAsVirtualFile(getValue())).build());
   }
 
   public boolean isSortByFirstChild() {

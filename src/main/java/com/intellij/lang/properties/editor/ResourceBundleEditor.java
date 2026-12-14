@@ -19,6 +19,8 @@
  */
 package com.intellij.lang.properties.editor;
 
+import consulo.fileEditor.FileEditorOpenResult;
+import java.util.concurrent.CompletableFuture;
 import com.intellij.lang.properties.IProperty;
 import com.intellij.lang.properties.PropertiesUtil;
 import com.intellij.lang.properties.ResourceBundle;
@@ -630,7 +632,7 @@ public class ResourceBundleEditor extends UserDataHolderBase implements FileEdit
                 }
 
                 @Override
-                public Supplier<FileEditor> getFileEditorProvider() {
+                public Supplier<CompletableFuture<@Nullable FileEditor>> getFileEditorProvider() {
                     final PropertiesFile selectedPropertiesFile = getSelectedPropertiesFile();
                     if (selectedPropertiesFile == null) {
                         return null;
@@ -639,9 +641,10 @@ public class ResourceBundleEditor extends UserDataHolderBase implements FileEdit
                     {
                         final VirtualFile file = selectedPropertiesFile.getVirtualFile();
                         if (file == null) {
-                            return null;
+                            return CompletableFuture.completedFuture(null);
                         }
-                        return FileEditorManager.getInstance(getProject()).openFile(file, false)[0];
+                        return FileEditorManager.getInstance(getProject()).openFileAsync(file, false)
+                            .thenApply(FileEditorOpenResult::getFirstEditor);
 
                     };
                 }
