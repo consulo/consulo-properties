@@ -21,7 +21,7 @@ import com.intellij.lang.properties.xml.XmlPropertiesFile;
 import com.intellij.lang.properties.xml.XmlPropertiesIndex;
 import consulo.annotation.access.RequiredReadAction;
 import consulo.application.ApplicationManager;
-import consulo.application.util.function.Computable;
+import consulo.application.ReadAction;
 import consulo.language.psi.PsiDirectory;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.PsiManager;
@@ -213,11 +213,7 @@ public class PropertiesUtil {
       return EmptyResourceBundle.getInstance();
     }
     String baseName = getBaseName(virtualFile);
-    PsiDirectory directory = ApplicationManager.getApplication().runReadAction(new Computable<PsiDirectory>() {
-      @Nullable
-      public PsiDirectory compute() {
-        return containingFile.getContainingDirectory();
-    }});
+    PsiDirectory directory = ReadAction.compute(containingFile::getContainingDirectory);
     if (directory == null) return EmptyResourceBundle.getInstance();
     return new ResourceBundleImpl(directory.getVirtualFile(), baseName);
   }

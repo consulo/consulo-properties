@@ -15,33 +15,23 @@
  */
 package com.intellij.lang.properties.editor;
 
-import org.jspecify.annotations.Nullable;
-import consulo.ui.annotation.RequiredUIAccess;
-import consulo.annotation.access.RequiredReadAction;
-import consulo.application.concurrent.coroutine.ReadLock;
-import consulo.util.concurrent.coroutine.Coroutine;
-import consulo.fileEditor.FileEditorRequest;
 import com.intellij.lang.properties.PropertiesUtil;
 import com.intellij.lang.properties.ResourceBundle;
 import com.intellij.lang.properties.psi.PropertiesFile;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.application.Application;
-import consulo.application.ApplicationManager;
+import consulo.application.concurrent.coroutine.ReadLock;
 import consulo.application.dumb.DumbAware;
-import consulo.application.util.function.Computable;
 import consulo.disposer.Disposer;
-import consulo.fileEditor.FileEditor;
-import consulo.fileEditor.FileEditorPolicy;
-import consulo.fileEditor.FileEditorProvider;
-import consulo.fileEditor.FileEditorState;
+import consulo.fileEditor.*;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.PsiManager;
 import consulo.project.Project;
-import consulo.util.lang.ref.SimpleReference;
+import consulo.ui.annotation.RequiredUIAccess;
+import consulo.util.concurrent.coroutine.Coroutine;
 import consulo.virtualFileSystem.VirtualFile;
-import jakarta.inject.Inject;
 import org.jdom.Element;
-
+import org.jspecify.annotations.Nullable;
 
 @ExtensionImpl
 public class ResourceBundleEditorProvider implements FileEditorProvider<ResourceBundleEditorProvider.BundleRequest>, DumbAware {
