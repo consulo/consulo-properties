@@ -157,7 +157,7 @@ public class ResourceBundleRenameHandler implements RenameHandler {
                 return true;
             }
             renameProcessor.setCommandName(PropertiesLocalize.renameResourceBundleDialogTitle());
-            renameProcessor.doRun();
+            renameProcessor.run();
             return true;
         }
     }
