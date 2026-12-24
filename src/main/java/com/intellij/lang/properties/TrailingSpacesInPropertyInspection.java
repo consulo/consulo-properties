@@ -30,7 +30,6 @@ import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.inspection.ProblemHighlightType;
 import consulo.language.editor.inspection.scheme.InspectionManager;
 import consulo.language.editor.rawHighlight.HighlightDisplayLevel;
-import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.localize.LocalizeValue;
@@ -139,7 +138,7 @@ public class TrailingSpacesInPropertyInspection extends PropertySuppressableInsp
             }
             TextRange textRange = getTrailingSpaces(element);
             if (textRange != null) {
-                Document document = PsiDocumentManager.getInstance(project).getDocument(element.getContainingFile());
+                Document document = element.getContainingFile().getFileDocument();
                 TextRange docRange = textRange.shiftRight(element.getTextRange().getStartOffset());
                 document.deleteString(docRange.getStartOffset(), docRange.getEndOffset());
             }

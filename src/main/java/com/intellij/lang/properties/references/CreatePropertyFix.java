@@ -15,6 +15,7 @@
  */
 package com.intellij.lang.properties.references;
 
+import com.intellij.lang.properties.PropertiesFileType;
 import com.intellij.lang.properties.psi.PropertiesFile;
 import consulo.annotation.access.RequiredReadAction;
 import consulo.codeEditor.Editor;
@@ -22,6 +23,7 @@ import consulo.language.editor.FileModificationService;
 import consulo.language.editor.inspection.LocalQuickFix;
 import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.intention.SyntheticIntentionAction;
+import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.editor.localize.CodeInsightLocalize;
 import consulo.language.editor.util.LanguageUndoUtil;
 import consulo.language.psi.PsiAnchor;
@@ -88,6 +90,12 @@ public class CreatePropertyFix implements SyntheticIntentionAction, LocalQuickFi
     @RequiredUIAccess
     public void invoke(final Project project, @Nullable Editor editor, PsiFile file) {
         invokeAction(project, file, myElement.retrieve(), myKey, myPropertiesFiles);
+    }
+
+    @Override
+    public IntentionPreviewInfo generatePreview(Project project, Editor editor, PsiFile psiFile) {
+        String fileName = myPropertiesFiles != null && !myPropertiesFiles.isEmpty() ? myPropertiesFiles.get(0).getName() : "";
+        return new IntentionPreviewInfo.CustomDiff(PropertiesFileType.INSTANCE, fileName, myKey + "=", myKey + "=...");
     }
 
     @Nullable
