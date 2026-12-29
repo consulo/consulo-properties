@@ -81,8 +81,8 @@ public class PropertiesAnnotator implements Annotator {
             IElementType elementType = lexer.getTokenType();
             TextAttributesKey[] keys = highlighter.getTokenHighlights(elementType);
             for (TextAttributesKey key : keys) {
-                Pair<String, HighlightSeverity> pair = PropertiesHighlighter.DISPLAY_NAMES.get(key);
-                String displayName = pair.getFirst();
+                Pair<LocalizeValue, HighlightSeverity> pair = PropertiesHighlighter.DISPLAY_NAMES.get(key);
+                String displayName = pair.getFirst().get();
                 HighlightSeverity severity = pair.getSecond();
                 if (severity != null) {
                     int start = lexer.getTokenStart() + node.getTextRange().getStartOffset();

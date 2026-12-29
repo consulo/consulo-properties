@@ -33,7 +33,7 @@ public class PropertiesColorsPage implements ColorSettingsPage {
     TextAttributesKey[] keys = PropertiesHighlighter.DISPLAY_NAMES.keySet().toArray(new TextAttributesKey[0]);
     for (int i = 0; i < keys.length; i++) {
       TextAttributesKey key = keys[i];
-      String name = PropertiesHighlighter.DISPLAY_NAMES.get(key).getFirst();
+      LocalizeValue name = PropertiesHighlighter.DISPLAY_NAMES.get(key).getFirst();
       ATTRS[i] = new AttributesDescriptor(name, key);
     }
   }

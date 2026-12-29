@@ -15,7 +15,7 @@
  */
 package com.intellij.lang.properties;
 
-import consulo.configurable.OptionsBundle;
+import consulo.configurable.localize.ConfigurableLocalize;
 import consulo.language.ast.StringEscapesTokenTypes;
 import consulo.language.editor.annotation.HighlightSeverity;
 import com.intellij.lang.properties.parsing.PropertiesTokenTypes;
@@ -23,6 +23,7 @@ import consulo.language.lexer.Lexer;
 import consulo.codeEditor.DefaultLanguageHighlighterColors;
 import consulo.colorScheme.TextAttributesKey;
 import consulo.language.editor.highlight.SyntaxHighlighterBase;
+import consulo.localize.LocalizeValue;
 import consulo.util.lang.Pair;
 import consulo.language.ast.IElementType;
 
@@ -87,13 +88,22 @@ public class PropertiesHighlighter extends SyntaxHighlighterBase {
     return pack(keys1.get(tokenType), keys2.get(tokenType));
   }
 
-  public static final Map<TextAttributesKey, Pair<String, HighlightSeverity>> DISPLAY_NAMES = new HashMap<TextAttributesKey, Pair<String, HighlightSeverity>>();
+  public static final Map<TextAttributesKey, Pair<LocalizeValue, HighlightSeverity>> DISPLAY_NAMES = new HashMap<>();
   static {
-    DISPLAY_NAMES.put(PROPERTY_KEY, new Pair<String, HighlightSeverity>(OptionsBundle.message("options.properties.attribute.descriptor.property.key"),null));
-    DISPLAY_NAMES.put(PROPERTY_VALUE, new Pair<String, HighlightSeverity>(OptionsBundle.message("options.properties.attribute.descriptor.property.value"), null));
-    DISPLAY_NAMES.put(PROPERTY_KEY_VALUE_SEPARATOR, new Pair<String, HighlightSeverity>(OptionsBundle.message("options.properties.attribute.descriptor.key.value.separator"), null));
-    DISPLAY_NAMES.put(PROPERTY_COMMENT, new Pair<String, HighlightSeverity>(OptionsBundle.message("options.properties.attribute.descriptor.comment"), null));
-    DISPLAY_NAMES.put(PROPERTIES_VALID_STRING_ESCAPE, new Pair<String, HighlightSeverity>(OptionsBundle.message("options.properties.attribute.descriptor.valid.string.escape"), null));
-    DISPLAY_NAMES.put(PROPERTIES_INVALID_STRING_ESCAPE, new Pair<String, HighlightSeverity>(OptionsBundle.message("options.properties.attribute.descriptor.invalid.string.escape"), HighlightSeverity.WARNING));
+    DISPLAY_NAMES.put(PROPERTY_KEY, new Pair<>(ConfigurableLocalize.optionsPropertiesAttributeDescriptorPropertyKey(), null));
+    DISPLAY_NAMES.put(PROPERTY_VALUE, new Pair<>(ConfigurableLocalize.optionsPropertiesAttributeDescriptorPropertyValue(), null));
+    DISPLAY_NAMES.put(
+      PROPERTY_KEY_VALUE_SEPARATOR,
+      new Pair<>(ConfigurableLocalize.optionsPropertiesAttributeDescriptorKeyValueSeparator(), null)
+    );
+    DISPLAY_NAMES.put(PROPERTY_COMMENT, new Pair<>(ConfigurableLocalize.optionsPropertiesAttributeDescriptorComment(), null));
+    DISPLAY_NAMES.put(
+      PROPERTIES_VALID_STRING_ESCAPE,
+      new Pair<>(ConfigurableLocalize.optionsPropertiesAttributeDescriptorValidStringEscape(), null)
+    );
+    DISPLAY_NAMES.put(
+      PROPERTIES_INVALID_STRING_ESCAPE,
+      new Pair<>(ConfigurableLocalize.optionsPropertiesAttributeDescriptorInvalidStringEscape(), HighlightSeverity.WARNING)
+    );
   }
 }
