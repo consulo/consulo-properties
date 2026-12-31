@@ -16,7 +16,7 @@ module com.intellij.properties
     requires consulo.file.editor.api;
     requires consulo.project.ui.view.api;
     requires consulo.ui.ex.api;
-    requires consulo.bookmark.ui.view.api;
+    requires consulo.bookmark.api;
 
     requires it.unimi.dsi.fastutil;
 
