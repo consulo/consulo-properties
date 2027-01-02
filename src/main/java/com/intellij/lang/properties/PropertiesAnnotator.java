@@ -33,7 +33,8 @@ import consulo.language.editor.annotation.Annotation;
 import consulo.language.editor.annotation.AnnotationHolder;
 import consulo.language.editor.annotation.Annotator;
 import consulo.language.editor.annotation.HighlightSeverity;
-import consulo.language.editor.intention.SyntheticIntentionAction;
+import consulo.language.editor.inspection.LocalQuickFix;
+import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.lexer.Lexer;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
@@ -101,15 +102,15 @@ public class PropertiesAnnotator implements Annotator {
                     TextAttributes attributes = EditorColorsManager.getInstance().getGlobalScheme().getAttributes(key);
                     annotation.setEnforcedTextAttributes(attributes);
                     if (key == PropertiesHighlighter.PROPERTIES_INVALID_STRING_ESCAPE) {
-                        annotation.registerFix(new SyntheticIntentionAction() {
+                        annotation.registerFix(new LocalQuickFix() {
                             @Override
-                            public LocalizeValue getText() {
+                            public LocalizeValue getName() {
                                 return PropertiesLocalize.unescape();
                             }
 
                             @Override
                             @RequiredReadAction
-                            public boolean isAvailable(Project project, Editor editor, PsiFile file) {
+                            public boolean isAvailable(ProblemDescriptor descriptor) {
                                 if (!property.isValid() || !property.getManager().isInProject(property)) {
                                     return false;
                                 }
@@ -121,7 +122,9 @@ public class PropertiesAnnotator implements Annotator {
 
                             @Override
                             @RequiredWriteAction
-                            public void invoke(Project project, Editor editor, PsiFile file) {
+                            public void applyFix(Project project, ProblemDescriptor descriptor) {
+                                Editor editor = descriptor.getEditor();
+                                PsiFile file = descriptor.getFile();
                                 if (!FileModificationService.getInstance().prepareFileForWrite(file)) {
                                     return;
                                 }

@@ -18,11 +18,10 @@ package com.intellij.lang.properties;
 import com.intellij.lang.properties.psi.Property;
 import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.access.RequiredWriteAction;
-import consulo.codeEditor.Editor;
 import consulo.language.editor.FileModificationService;
-import consulo.language.editor.intention.SyntheticIntentionAction;
+import consulo.language.editor.inspection.LocalQuickFix;
+import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.psi.PsiFile;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.properties.localize.PropertiesLocalize;
@@ -30,7 +29,7 @@ import consulo.properties.localize.PropertiesLocalize;
 /**
  * @author cdr
  */
-class RemovePropertyFix implements SyntheticIntentionAction {
+class RemovePropertyFix implements LocalQuickFix {
     private final Property myProperty;
 
     public RemovePropertyFix(final Property origProperty) {
@@ -38,13 +37,14 @@ class RemovePropertyFix implements SyntheticIntentionAction {
     }
 
     @Override
-    public LocalizeValue getText() {
+    public LocalizeValue getName() {
         return PropertiesLocalize.removePropertyIntentionText();
     }
 
     @Override
     @RequiredReadAction
-    public boolean isAvailable(Project project, Editor editor, PsiFile file) {
+    public boolean isAvailable(ProblemDescriptor descriptor) {
+        PsiFile file = descriptor.getFile();
         return file.isValid()
             && myProperty.isValid()
             && myProperty.getManager().isInProject(myProperty);
@@ -52,7 +52,8 @@ class RemovePropertyFix implements SyntheticIntentionAction {
 
     @Override
     @RequiredWriteAction
-    public void invoke(Project project, Editor editor, PsiFile file) throws IncorrectOperationException {
+    public void applyFix(Project project, ProblemDescriptor descriptor) {
+        PsiFile file = descriptor.getFile();
         if (!FileModificationService.getInstance().prepareFileForWrite(file)) {
             return;
         }

@@ -17,13 +17,12 @@ package com.intellij.lang.properties;
 
 import com.intellij.lang.properties.psi.Property;
 import consulo.annotation.access.RequiredWriteAction;
+import consulo.language.editor.FileModificationService;
 import consulo.language.editor.inspection.LocalQuickFix;
 import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
-import consulo.logging.Logger;
 import consulo.project.Project;
 import consulo.properties.localize.PropertiesLocalize;
 
@@ -31,7 +30,6 @@ import consulo.properties.localize.PropertiesLocalize;
  * @author cdr
  */
 public class RemovePropertyLocalFix implements LocalQuickFix {
-    private static final Logger LOG = Logger.getInstance(RemovePropertyLocalFix.class);
     public static final RemovePropertyLocalFix INSTANCE = new RemovePropertyLocalFix();
 
     @Override
@@ -44,14 +42,8 @@ public class RemovePropertyLocalFix implements LocalQuickFix {
     public void applyFix(Project project, ProblemDescriptor descriptor) {
         PsiElement element = descriptor.getPsiElement();
         Property property = PsiTreeUtil.getParentOfType(element, Property.class, false);
-        if (property == null) {
-            return;
-        }
-        try {
-            new RemovePropertyFix(property).invoke(project, null, property.getPropertiesFile().getContainingFile());
-        }
-        catch (IncorrectOperationException e) {
-            LOG.error(e);
+        if (property != null && FileModificationService.getInstance().prepareFileForWrite(property.getContainingFile())) {
+            property.delete();
         }
     }
 }

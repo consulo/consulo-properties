@@ -18,11 +18,9 @@ package com.intellij.lang.properties.references;
 import com.intellij.lang.properties.PropertiesFileType;
 import com.intellij.lang.properties.psi.PropertiesFile;
 import consulo.annotation.access.RequiredReadAction;
-import consulo.codeEditor.Editor;
 import consulo.language.editor.FileModificationService;
 import consulo.language.editor.inspection.LocalQuickFix;
 import consulo.language.editor.inspection.ProblemDescriptor;
-import consulo.language.editor.intention.SyntheticIntentionAction;
 import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.editor.localize.CodeInsightLocalize;
 import consulo.language.editor.util.LanguageUndoUtil;
@@ -42,7 +40,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.Collection;
 import java.util.List;
 
-public class CreatePropertyFix implements SyntheticIntentionAction, LocalQuickFix {
+public class CreatePropertyFix implements LocalQuickFix {
     private static final Logger LOG = Logger.getInstance("#com.intellij.codeInsight.i18n.I18nizeQuickFix");
     private final PsiAnchor myElement;
     private final String myKey;
@@ -68,32 +66,23 @@ public class CreatePropertyFix implements SyntheticIntentionAction, LocalQuickFi
     }
 
     @Override
-    @RequiredUIAccess
-    public void applyFix(Project project, ProblemDescriptor descriptor) {
-        PsiElement psiElement = descriptor.getPsiElement();
-        if (isAvailable(project, null, null)) {
-            invoke(project, null, psiElement.getContainingFile());
-        }
-    }
-
-    @Override
-    public LocalizeValue getText() {
-        return NAME;
-    }
-
-    @Override
-    public boolean isAvailable(Project project, @Nullable Editor editor, @Nullable PsiFile file) {
+    @RequiredReadAction
+    public boolean isAvailable(ProblemDescriptor descriptor) {
         return myElement != null && myElement.retrieve() != null;
     }
 
     @Override
     @RequiredUIAccess
-    public void invoke(final Project project, @Nullable Editor editor, PsiFile file) {
-        invokeAction(project, file, myElement.retrieve(), myKey, myPropertiesFiles);
+    public void applyFix(Project project, ProblemDescriptor descriptor) {
+        PsiElement element = myElement == null ? null : myElement.retrieve();
+        if (element != null) {
+            invokeAction(project, descriptor.getFile(), element, myKey, myPropertiesFiles);
+        }
     }
 
     @Override
-    public IntentionPreviewInfo generatePreview(Project project, Editor editor, PsiFile psiFile) {
+    @RequiredReadAction
+    public IntentionPreviewInfo generatePreview(Project project, ProblemDescriptor previewDescriptor) {
         String fileName = myPropertiesFiles != null && !myPropertiesFiles.isEmpty() ? myPropertiesFiles.get(0).getName() : "";
         return new IntentionPreviewInfo.CustomDiff(PropertiesFileType.INSTANCE, fileName, myKey + "=", myKey + "=...");
     }

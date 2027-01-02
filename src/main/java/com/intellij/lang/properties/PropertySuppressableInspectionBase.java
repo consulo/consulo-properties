@@ -119,7 +119,7 @@ public abstract class PropertySuppressableInspectionBase extends LocalInspection
         }
 
         @Override
-        public LocalizeValue getText() {
+        public LocalizeValue getName() {
             return PropertiesLocalize.unusedPropertySuppressForProperty();
         }
 
@@ -163,7 +163,7 @@ public abstract class PropertySuppressableInspectionBase extends LocalInspection
         }
 
         @Override
-        public LocalizeValue getText() {
+        public LocalizeValue getName() {
             return PropertiesLocalize.unusedPropertySuppressForFile();
         }
 
